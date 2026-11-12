@@ -26,7 +26,7 @@ def power10_values():
             yield f"n = 10^{pn}, k = 10^{pk}", 10**pn, 10**pk
 
 def power2_values():
-    ptop = 30
+    ptop = 28
     klim = {}
     for pn in range(ptop):
         for pk in range(pn + 1):
@@ -45,9 +45,46 @@ def fib_values():
         for pk, k in enumerate(fib(n + 1)):
             yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
 
+def fib1e8_values():
+    pn, n = 40, 102334155
+    for pk, k in enumerate(fib(n + 1)):
+        yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
+
+def fib7e8_values():
+    pn, n = 44, 701408733
+    for pk, k in enumerate(fib(n + 1)):
+        yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
+
+def fib3e9_values():
+    pn, n = 47, 2971215073
+    for pk, k in enumerate(fib(n + 1)):
+        yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
+
+def fib3e9midk_values():
+    pn, n = 47, 2971215073
+    pk, k = 23, 46368
+    yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
+
+def fib3e9lowk_values():
+    pn, n = 47, 2971215073
+    pk, k = 10, 89
+    yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
+
+def fib3e9highk_values():
+    pn, n = 47, 2971215073
+    pk, k = 44, 1134903170
+    yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
+
 def largen_values():
     n = 10_000_000
     for k in range(0, n+1, 100_000):
+        yield f"n = {n}, k = {k}", n, k
+
+def mylargen_values():
+    n = 102334155# F_40
+    rrange=100
+    for i in range(21):
+        k=int(n*rrange**(i/20-1))
         yield f"n = {n}, k = {k}", n, k
 
 def iter_values(names):

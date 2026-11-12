@@ -19,6 +19,7 @@
 #include <algorithm>
 
 #include "randbelow.h"
+#include <boost/sort/pdqsort/pdqsort.hpp>
 
 static inline void cardchoose(uint32_t n, uint32_t k, uint32_t* result) {
     auto t = n - k + 1;
@@ -30,7 +31,9 @@ static inline void cardchoose(uint32_t n, uint32_t k, uint32_t* result) {
             result[i] = result[r - t];
         }
     }
-    std::sort(result, result + k);
+    //std::sort(result, result + k);
+    if (k<2 || t==1) return;
+    else boost::sort::pdqsort(result, result + k);
 }
 
 extern "C" void sorted_cardchoose(uint32_t n, uint32_t k, uint32_t* result) {

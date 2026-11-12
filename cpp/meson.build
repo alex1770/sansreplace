@@ -44,6 +44,10 @@ libsrc = [
     'select.cpp',
     'hsel.cpp',
     'cardchoose.cpp',
+    'cardchoose_optimised.cpp',
+    'hiddenshuffle_optimised.cpp',
+    'gapbound.cpp',
+    'gapbound_optimised.cpp',
 ]
 lib = shared_library('sansreplace',
                         libsrc,

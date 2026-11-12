@@ -3,6 +3,8 @@ import matplotlib.lines
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 
+mydpi=150
+
 # The line style shows each algorithm's family, so the graphs can be read
 # without telling twelve colours apart, and the colour tells the algorithms
 # in a family apart. Dotted lines are hard to see, so they are drawn thicker.
@@ -13,6 +15,10 @@ FAMILIES = [
         "vitterd": "tab:orange",
         "hiddenshuffle": "tab:green",
         "cardchoose": "tab:red",
+        "cardchoose_optimised": "#ff0000",
+        "hiddenshuffle_optimised": "#00ff00",
+        "gapbound": "#000080",
+        "gapbound_optimised": "#0000ff",
     }),
     ({"linestyle": "--"}, {            # hash-based
         "rejectionsample": "tab:purple",
@@ -58,7 +64,7 @@ def legend(fig, lines):
     height = max(len(c) for c in columns)
     blank = matplotlib.lines.Line2D([], [], linestyle="none", label="")
     handles = [h for c in columns for h in c + [blank] * (height - len(c))]
-    fig.legend(handles=handles, loc="outside lower center", ncols=len(columns),
+    fig.legend(handles=handles, loc="upper center", ncols=len(columns),
         fontsize="small", frameon=False)
 
 def _plot(toplot, data, title, output):
@@ -71,7 +77,7 @@ def _plot(toplot, data, title, output):
     ax.set_yscale('linear')
     ax.set_xlabel("k")
     ax.set_ylabel("time/k (ns)")
-    ax.set_xlim(1, 1E9)
+    ax.set_xlim(1, 4.3E9)
     ax.set_ylim(0, 1E2)
     #ttl = ax.set_title(args.title, animated=True)
     ttl = ax.text(.5, 1.01, title, 
@@ -83,7 +89,14 @@ def _plot(toplot, data, title, output):
         line.set_label(alg)
         artists.append(line)
         lines.append((alg, line))
-    legend(fig, dict(lines))
+    #legend(fig, dict(lines))
+    ax.legend(
+        handles=[line for _, line in lines],
+        loc="upper left",
+        bbox_to_anchor=(0.02, 0.98),
+        fontsize="small",
+        frameon=False
+    )
     artists = [l[1] for l in lines]
     def init():
         ttl.set_text(title)
@@ -108,11 +121,11 @@ def _plot(toplot, data, title, output):
         if output is None:
             plt.show()
         else:
-            plt.savefig(output)
+            plt.savefig(output, dpi=mydpi)
     else:
         ani = FuncAnimation(fig, animate, frames=list(range(len(data))),
                         init_func=init)
         if output is None:
             plt.show()
         else:
-            ani.save(output, writer="pillow", dpi=300)
+            ani.save(output, writer="pillow", dpi=mydpi)

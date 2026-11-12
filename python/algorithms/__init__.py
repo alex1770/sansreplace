@@ -14,4 +14,8 @@ ALGORITHMS = [
     "select",
     "hsel",
     "cardchoose",
+    "cardchoose_optimised",
+    "hiddenshuffle_optimised",
+    "gapbound",
+    "gapbound_optimised",
 ]
