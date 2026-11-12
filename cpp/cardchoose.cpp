@@ -33,7 +33,7 @@ static inline void cardchoose(uint32_t n, uint32_t k, uint32_t* result) {
     }
     //std::sort(result, result + k);
     if (k<2 || t==1) return;
-    else boost::sort::pdqsort(result, result + k);
+    boost::sort::pdqsort(result, result + k);
 }
 
 extern "C" void sorted_cardchoose(uint32_t n, uint32_t k, uint32_t* result) {

@@ -8,6 +8,30 @@
 #include "randbelow.h"
 #include "exponential.hpp"
 
+// Find gaps by using tight bounds on the CDF of the gap distribution
+//
+// Let's say we want to choose k elements from {0,1,...,n-1}.
+// P(Smallest of these k elements >= j) = C(n-j,k)/C(n,k)
+// The key pair of inequalities are
+//        (1-j/n)(1-j/m) <= (1-j/(n-i))(1-j/(m+i)) <= (1-j/s)^2,
+// where 1<=k<=n, m=n-(k-1), 0<=i<k, 0<=j<=n-k, s=(m+n)/2.
+// Multiplying these inequalities over i=0,...,k-1 and taking the square root gives
+// ((1-j/n)(1-j/m))^(k/2) <= (n-j)!(n-k)!/(n!(n-j-k)!) = C(n-j,k)/C(n,k) <= (1-j/s)^k
+// The middle term is the probability that the gap to the first chosen element is at least j.
+// (Note that it's symmetric in j and k.)
+//
+// Given a uniformly distributed U in [0,1], we want to find the biggest j, call it j*, such that C(n-j,k)/C(n,k) > U.
+// The upper bound on C(n-j,k)/C(n,k) is easily invertible in j, so j_high = [s*(1-U^(1/k))] is an upper bound on j*.
+// If j=j_high satisfies (1-j/n)(1-j/m) > U^(2/k) then C(n-j,k)/C(n,k) > U, so j_high=j* and we've found the correct gap for this U.
+// If not (and this is quite rare in the cases that matter) then we fallback to working out the exact value of C(n-j,k)/C(n,k)
+// and we step down one-by-one from j_high until we find j such that C(n-j,k)/C(n,k)>=U, and that will be our desired j*.
+//
+// The subroutine that works out C(n-j,k)/C(n,k) takes min(j,k) time units, and since jk~=n, it may seem that this introduces
+// a time proportional to sqrt(n) in one of our steps (of which there are k). But happily this actually ends up taking
+// amortised O(1) time, averaged over the k steps of the main loop, so the overall algorithm is still O(k). This is because
+// the gap between the bounds is very tight when min(j,k) is large, so it is very rarely necessary to calculate
+// C(n-j,k)/C(n,k) in these difficult cases. See comments in R() for details.
+
 // Return (n-j choose k) / (n choose k)   (symmetric in j and k)
 // which is the probability that the smallest of k choices from {0,1,...,n-1} is at least j
 static inline double R(uint32_t j, uint32_t n, uint32_t k){
@@ -67,22 +91,6 @@ static inline void gapbound_optimised(uint32_t n, uint32_t k, uint32_t* result) 
     }
     
   }else{
-    // Find gaps by using tight bounds on the CDF of the gap distribution
-    //
-    // Let's say we want to choose k elements from {0,1,...,n-1}.
-    // The key pair of inequalities are
-    //        (1-j/n)(1-j/m) <= (1-j/(n-i))(1-j/(m+i)) <= (1-j/s)^2,
-    // where 1<=k<=n, m=n-(k-1), 0<=i<k, 0<=j<=n-k, s=(m+n)/2.
-    // Multiplying these inequalities over i=0,...,k-1 and taking the square root gives
-    // ((1-j/n)(1-j/m))^(k/2) <= (n-j)!(n-k)!/(n!(n-j-k)!) = C(n-j,k)/C(n,k) <= (1-j/s)^k
-    // The middle term is the probability that the gap to the first chosen element is at least j.
-    // (Note that it's symmetric in j and k.)
-    //
-    // Given a uniformly distributed U in [0,1], we want to find the biggest j, j*, such that C(n-j,k)/C(n,k) > U.
-    // The upper bound on C(n-j,k)/C(n,k) is easily invertible in j, so j_high = [s*(1-U^(1/k))] is an upper bound on j*.
-    // If j=j_high satisfies (1-j/n)(1-j/m) > U^(2/k) then C(n-j,k)/C(n,k) > U, so j_high=j* and we've found the correct gap for this U.
-    // If not (and this is quite rare) then we 
-    //
     uint32_t k1=171, k2=2602, k3=5861719;
     if(k>=1000){
       double eps = 1e-3, outlier=4;
