@@ -97,14 +97,14 @@ namespace various_sorts {
     }
     
     // Sort k values in [0,m) in two stages.
-    // It is assumed on entry that m>=k.
     // When k is large this is a big improvement compared with sorting all at once, because
     // it only has to sort relatively few items at a time, so the caching is much better.
     // At the top level partition into up to 512 coarse bins, by directly mapping value x into floor(c*x/m)
     // then bucket sort each bin.
-    inline void two_layer_bucket_sort(u32* a, u32 k, u32 m) {
+    // It is assumed on entry that m>=c.
+    inline void two_layer_bucket_sort(u32* a, u32 k, u32 m, u32 c=512U) {
         if (k < 2) return;
-        const u32 c = std::min(k, 512U);
+        c = std::min(k, c);
     
         std::vector<u32> tmp(k);
         std::vector<u32> coarse(c+1, 0);
