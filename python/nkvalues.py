@@ -60,6 +60,12 @@ def fib3e9_values():
     for pk, k in enumerate(fib(n + 1)):
         yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
 
+def somefib3e9_values():
+    pn, n = 47, 2971215073
+    for pk, k in enumerate(fib(n + 1)):
+        if pk>=pn-3:
+            yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
+
 def fib3e9midk_values():
     pn, n = 47, 2971215073
     pk, k = 23, 46368
