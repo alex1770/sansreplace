@@ -1,16 +1,15 @@
 #pragma once
 
 #include <algorithm>
-#include <cstdio>
 #include <cstdint>
 #include <cstddef>
 #include <cmath>
 #include <vector>
 
-// A counting sort and two bucket sort functions to sort k integers that are in the range [0,m).
+// A counting sort and two bucket sort functions to sort k integers that are in the range [0,t).
 //
 // The bucket sorts work well when the distribution of entries is uniform and *sufficiently* independent.
-// In particular the Pólya distribution for m>=k has the property that the probability of two elements
+// In particular the Pólya distribution for t>=k has the property that the probability of two elements
 // sharing a bucket is O(1/B), where B, the number of buckets, is chosen to be proportional to k.
 
 namespace various_sorts {
@@ -58,26 +57,26 @@ namespace various_sorts {
         }
     }
   
-    // Sort k integers, each in [0,m). This is appropriate if m is not too big (<=k say)
-    inline void counting_sort(u32* a, u32 k, u32 m) {
-        std::vector<u32> count(m, 0);
+    // Sort k integers, each in [0,t). This is appropriate if t is not too big (<=k say)
+    inline void counting_sort(u32* a, u32 k, u32 t) {
+        std::vector<u32> count(t, 0);
         for (u32 i = 0; i < k; ++i) ++count[a[i]];
         u32 p = 0;
-        for (u32 x = 0; x < m; ++x) {
+        for (u32 x = 0; x < t; ++x) {
             std::fill_n(a + p, count[x], x);
             p += count[x];
         }
     }
     
-    // Sort k integers, each in [0,m). Assumes m >= k.
-    inline void bucket_sort(u32* a, u32 k, u32 m) {
+    // Sort k integers, each in [0,t). Assumes t >= k.
+    inline void bucket_sort(u32* a, u32 k, u32 t) {
         if (k < 2) return;
     
         const u32 B = k - k / 5;       // Approximately 0.8 k buckets
         std::vector<u32> pos(B + 1, 0), tmp(k);
-        const double scale = double(B) / m;
+        const double scale = double(B) / t;
 
-        // bucket() may not always match the "true" integer calculation u32(u64(x)*B/m), but
+        // bucket() may not always match the "true" integer calculation u32(u64(x)*B/t), but
         // we don't care so long as it's monotonic and returns a value in [0,B).
         auto bucket = [&](u32 x) -> u32 { return u32(x*scale); };
     
@@ -98,22 +97,22 @@ namespace various_sorts {
         std::copy(tmp.begin(), tmp.end(), a);
     }
     
-    // Sort k values in [0,m) in two stages.
+    // Sort k values in [0,t) in two stages.
     // When k is large this is a big improvement compared with sorting all at once, because
     // it only has to sort relatively few items at a time, so the caching is much better.
-    // At the top level partition into up to 512 coarse bins, by directly mapping value x into floor(c*x/m)
+    // At the top level partition into c coarse bins, by directly mapping value x into x>>l2b
     // then bucket sort each bin.
-    // It is assumed on entry that m>=c.
-    inline void two_layer_bucket_sort(u32* a, u32 k, u32 m) {
+    // On entry assume t>=1, k+t<=2^32, a[0],...,a[k-1] are in [0,t).
+    inline void two_layer_bucket_sort(u32* a, u32 k, u32 t) {
         if (k < 2) return;
-        u32 l2b=std::min(std::max(int(std::round(2.564+std::log2(double(m)/sqrt(k)))),0),32);
-        u32 c = (m>>l2b)+1;//std::min(k, c);
+        // Number of coarse buckets, c, goes like sqrt(k) to balance the cache pressure of the first scatter-write
+        // which is proportional to c, with the cache pressure of the sorts of each bucket which is proportional to k/c
+        u32 l2b=std::min(std::max(int(std::round(2.564+std::log2(double(t)/std::sqrt(k)))),0),31);
+        u32 c = ((t-1)>>l2b)+1;// Number of coarse buckets
     
         std::vector<u32> tmp(k);
         std::vector<u32> coarse(c+1, 0);
-        //const double top_scale = double(c) / m;
     
-        // u32(top_scale*x+4e-12) = u32((u64(x) * c)/m) because 2^{-53}2c << 4e-12 << 1/m
         for (u32 i = 0; i < k; ++i) ++coarse[(a[i]>>l2b)+1];
         for (u32 i = 1; i <= c; ++i) coarse[i] += coarse[i-1];
         // Map a[]-value x to top level bin ci=x>>l2b, which is stored contiguously in
@@ -134,7 +133,7 @@ namespace various_sorts {
                 a[start] = tmp[start];
                 continue;
             }
-            const u32 b = len - len/5; // number of lower level bins, approximately 0.8 * len
+            const u32 b = len - len/3; // number of lower level bins, approximately (2/3)len
             pos.assign(std::size_t(b)+1, 0); // Resize to b+1 elements and set them to 0
     
             // After writing out the values into tmp[], coarse[ci] is the _end_ of coarse bucket ci.
@@ -143,11 +142,7 @@ namespace various_sorts {
             // x is in [ci<<l2b, (ci+1)<<l2b)
             
             const u32 lo = u32(ci<<l2b);
-            const u32 hi = u32((ci+1)<<l2b);
-            const double scale = double(b) / double(hi - lo);
-            // index() may not always match the "true" integer calculation u32(u64(x-lo)*b/(hi-lo)), but
-            // we don't care so long as it's monotonic and returns a value in [0,b).
-            const auto index = [=](u32 x) -> u32 { return u32((x-lo)*scale); };
+            const auto index = [=](u32 x) -> u32 { return u32(((x-lo)*u64(b))>>l2b); };
     
             // Local counting distribution: tmp coarse partition -> a partition.
             for (u32 i = start; i < end; ++i) ++pos[index(tmp[i])+1];
@@ -169,7 +164,7 @@ namespace various_sorts {
     // Input:
     //   0 <= m <= k
     //   a[] has space for k elements, of which the first m are defined:
-    //   0 <= a[0] < a[1] < ... < a[m-1] < m+k
+    //   0 <= a[0] < a[1] < ... < a[m-1] < m+k < 2^32
     // Output:
     //   Sorted complement of {a[0], ..., a[m-1]}, i.e.,
     //   0 <= a[0] < a[1] < ... < a[k-1] < m+k
@@ -179,12 +174,12 @@ namespace various_sorts {
         const u32 n = m + k;
     
         // Scratch: one byte per value in [0, n); 1 = keep (not in input).
-        std::vector<uint8_t> scratch(n,1);
-        uint8_t* keep = scratch.data();
+        std::vector<std::uint8_t> scratch(n,1);
+        std::uint8_t* keep = scratch.data();
     
         for (u32 i = 0; i < m; i++) keep[a[i]] = 0;
     
-        // Avoids branches that could be mispredicted: always store v, advance the output only if v is kept.
+        // Avoids mispredicted branches: always store v, keep overwriting until we increment when v is kept
         u32 out = 0;
         for (u32 v = 0; out < k; v++) {
             a[out] = v;
