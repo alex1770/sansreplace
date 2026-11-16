@@ -65,8 +65,18 @@ static inline uint32_t random32(void) {
 
 extern void rand_init(void);
 
-// inspired by https://lemire.me/blog/2016/06/30/fast-random-shuffling/
+// Uniform in (0, 1) with 53 random bits: the top 53 bits of one output
+static inline double randdouble(void) {
+    return (double)(random64() >> 11) * (1.0 / 9007199254740992.0);
+}
+
 static inline uint32_t randbelow(uint32_t range) {
+  // If x is a double < 1, and range is an integer>0, then x*range<range in 64-bit IEEE
+  // floating point arithmetic with default round-to-nearest mode, so this will always
+  // return an integer < range.
+  return (uint32_t)(randdouble()*range);
+  /*
+  // inspired by https://lemire.me/blog/2016/06/30/fast-random-shuffling/
     uint64_t random32bit = random32();
     uint64_t multiresult = random32bit * range;
     uint32_t leftover = (uint32_t)multiresult;
@@ -79,11 +89,7 @@ static inline uint32_t randbelow(uint32_t range) {
         }
     }
     return multiresult >> 32;
-}
-
-// Uniform in [0, 1) with 53 random bits: the top 53 bits of one output
-static inline double randdouble(void) {
-    return (double)(random64() >> 11) * (1.0 / 9007199254740992.0);
+  */
 }
 
 #if __cplusplus
