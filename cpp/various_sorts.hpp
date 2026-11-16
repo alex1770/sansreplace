@@ -1,8 +1,10 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdint>
 #include <cstddef>
+#include <cmath>
 #include <vector>
 
 // A counting sort and two bucket sort functions to sort k integers that are in the range [0,m).
@@ -102,22 +104,23 @@ namespace various_sorts {
     // At the top level partition into up to 512 coarse bins, by directly mapping value x into floor(c*x/m)
     // then bucket sort each bin.
     // It is assumed on entry that m>=c.
-    inline void two_layer_bucket_sort(u32* a, u32 k, u32 m, u32 c=512U) {
+    inline void two_layer_bucket_sort(u32* a, u32 k, u32 m) {
         if (k < 2) return;
-        c = std::min(k, c);
+        u32 l2b=std::min(std::max(int(std::round(2.564+std::log2(double(m)/sqrt(k)))),0),32);
+        u32 c = (m>>l2b)+1;//std::min(k, c);
     
         std::vector<u32> tmp(k);
         std::vector<u32> coarse(c+1, 0);
-        const double top_scale = double(c) / m;
+        //const double top_scale = double(c) / m;
     
         // u32(top_scale*x+4e-12) = u32((u64(x) * c)/m) because 2^{-53}2c << 4e-12 << 1/m
-        for (u32 i = 0; i < k; ++i) ++coarse[u32(top_scale*a[i]+4e-12)+1];
+        for (u32 i = 0; i < k; ++i) ++coarse[(a[i]>>l2b)+1];
         for (u32 i = 1; i <= c; ++i) coarse[i] += coarse[i-1];
-        // Map a[]-value x to top level bin ci=floor(c*x/m), which is stored contiguously in
+        // Map a[]-value x to top level bin ci=x>>l2b, which is stored contiguously in
         // tmp[coarse[ci], ..., coarse[ci+1]-1] for coarse[] at this point in the code
         for (u32 i = 0; i < k; ++i) {
             const u32 x = a[i];
-            tmp[coarse[u32(top_scale*x+4e-12)]++] = x;
+            tmp[coarse[u32(x>>l2b)]++] = x;
         }
     
         // The reusable counter array, pos, covers one coarse partition at a time.
@@ -135,13 +138,12 @@ namespace various_sorts {
             pos.assign(std::size_t(b)+1, 0); // Resize to b+1 elements and set them to 0
     
             // After writing out the values into tmp[], coarse[ci] is the _end_ of coarse bucket ci.
-            // Values in this bucket satisfy floor(cx/m)=ci.
-            // So tmp[start,...,end-1] will be a[]-values x for which floor(cx/m)=ci, which means
-            // x is in [ceil(m*ci/c),ceil(m*(ci+1)/c)).
-            // Note that m >= k >= c, so m/c>=1.
+            // Values in this bucket satisfy (x>>l2b)=ci.
+            // So tmp[start,...,end-1] will be a[]-values x satisfying this, which means
+            // x is in [ci<<l2b, (ci+1)<<l2b)
             
-            const u32 lo = u32((u64(ci)*m+c-1)/c);
-            const u32 hi = u32((u64(ci+1)*m+c-1)/c);// m>=c implies hi>lo
+            const u32 lo = u32(ci<<l2b);
+            const u32 hi = u32((ci+1)<<l2b);
             const double scale = double(b) / double(hi - lo);
             // index() may not always match the "true" integer calculation u32(u64(x-lo)*b/(hi-lo)), but
             // we don't care so long as it's monotonic and returns a value in [0,b).
