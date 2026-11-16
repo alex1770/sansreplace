@@ -166,4 +166,29 @@ namespace various_sorts {
         }
     }
     
+    // Input:
+    //   0 <= m <= k
+    //   a[] has space for k elements, of which the first m are defined:
+    //   0 <= a[0] < a[1] < ... < a[m-1] < m+k
+    // Output:
+    //   Sorted complement of {a[0], ..., a[m-1]}, i.e.,
+    //   0 <= a[0] < a[1] < ... < a[k-1] < m+k
+    //   where all new a[i]s are different from all old a[i]s.
+    // This uses temporary spare memory up to half the size of the input array.
+    inline void complement(u32* a, u32 k, u32 m) {
+        const u32 n = m + k;
+    
+        // Scratch: one byte per value in [0, n); 1 = keep (not in input).
+        std::vector<uint8_t> scratch(n,1);
+        uint8_t* keep = scratch.data();
+    
+        for (u32 i = 0; i < m; i++) keep[a[i]] = 0;
+    
+        // Avoids branches that could be mispredicted: always store v, advance the output only if v is kept.
+        u32 out = 0;
+        for (u32 v = 0; out < k; v++) {
+            a[out] = v;
+            out += keep[v];
+        }
+    }
 } // namespace various_sorts
