@@ -104,7 +104,7 @@ static inline void gapbound(uint32_t n, uint32_t k, uint32_t* result) {
     }
     while(k>0){
       // Find j = min of k distinct random things in [0,...,n-1)
-      double t=-std::log(1-randdouble())/k;// Positive and usually small
+      double t=-std::log(1-randdouble())/k;// Positive and usually small; using 1-randdouble() to avoid the possibility of log(0)
 
       double dlo,dhi;
 

@@ -22,7 +22,6 @@
 #include "various_sorts.hpp"
 
 static inline void cardchoose_optimised(uint32_t n, uint32_t k, uint32_t* result) {
-    if(k==0)return; // Prevents awkward wrapping case where k=0, n=2^32-1, t=2^32=0
     auto t = n - k + 1;
     for (uint32_t i = 0; i < k; i++) {
       uint32_t r = randbelow(t + i);
