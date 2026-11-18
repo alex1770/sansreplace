@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cmath>
 #include <vector>
+#include <boost/sort/pdqsort/pdqsort.hpp>
 
 // A counting sort and two bucket sort functions to sort k integers that are in the range [0,t).
 //
@@ -72,7 +73,7 @@ namespace various_sorts {
     inline void bucket_sort(u32* a, u32 k, u32 t) {
         if (k < 2) return;
     
-        const u32 B = k - k / 5;       // Approximately 0.8 k buckets
+        const u32 B = std::ceil(0.4*k); // Approximately 0.4k buckets
         std::vector<u32> pos(B + 1, 0), tmp(k);
         const double scale = double(B) / t;
 
@@ -109,7 +110,7 @@ namespace various_sorts {
         // which is proportional to c, with the cache pressure of the sorts of each bucket which is proportional to k/c
         u32 l2b=std::min(std::max(int(std::round(2.564+std::log2(double(t)/std::sqrt(k)))),0),31);
         u32 c = ((t-1)>>l2b)+1;// Number of coarse buckets
-    
+        
         std::vector<u32> tmp(k);
         std::vector<u32> coarse(c+1, 0);
     
@@ -186,4 +187,19 @@ namespace various_sorts {
             out += keep[v];
         }
     }
+
+    // On entry assume t>=1, k+t<=2^32, a[0],...,a[k-1] are in [0,t).
+    inline void sort(u32* a, u32 k, u32 t) {
+        if (k < 2 || t == 1) return;                     // nothing to sort
+        // Counting sort wins while t <= f*k; f falls as the count array outgrows the caches.
+        const double f = k < (1u << 21) ? 1.25
+            : k < (1u << 23) ? 0.8
+            : k < (1u << 27) ? 0.5
+            :                  0.25;
+        if (k >= 10 && t <= f*k) return counting_sort(a, k, t);
+        if (k < 20)    return boost::sort::pdqsort(a, a + k);
+        if (k < 12000) return bucket_sort(a, k, t);
+        return two_layer_bucket_sort(a, k, t);
+    }
+    
 } // namespace various_sorts

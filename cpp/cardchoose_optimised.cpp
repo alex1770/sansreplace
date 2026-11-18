@@ -19,30 +19,25 @@
 #include <algorithm>
 
 #include "randbelow.h"
-#include <boost/sort/pdqsort/pdqsort.hpp>
 #include "various_sorts.hpp"
 
 static inline void cardchoose_optimised(uint32_t n, uint32_t k, uint32_t* result) {
+    if(k==0)return; // Prevents awkward wrapping case where k=0, n=2^32-1, t=2^32=0
     auto t = n - k + 1;
     for (uint32_t i = 0; i < k; i++) {
       uint32_t r = randbelow(t + i);
-      //uint32_t r = randdouble()*(t + i);
         if (r < t) {
             result[i] = r;
         } else {
             result[i] = result[r - t];
         }
     }
-    //std::sort(result, result + k);
-    if (k<2 || t==1) return;
-    //else if (t <= k)     various_sorts::counting_sort(result, k, t);
-    else if (k < 32)     boost::sort::pdqsort(result, result + k);
-    else if (k < 20000)  various_sorts::bucket_sort(result, k, t);
-    else                 various_sorts::two_layer_bucket_sort(result, k, t);
+    various_sorts::sort(result, k, t);
 }
 
 extern "C" void sorted_cardchoose_optimised(uint32_t n, uint32_t k, uint32_t* result) {
-    bool complement=(k >= n/2);
+    if(k==0)return; // Prevents awkward wrapping case where k=0, n=2^32-1, t=2^32=0
+    bool complement=(k > n/2);
     if (complement) k = n-k;
     cardchoose_optimised(n, k, result);
     for (uint32_t i = 0; i < k; i++) {
@@ -52,14 +47,25 @@ extern "C" void sorted_cardchoose_optimised(uint32_t n, uint32_t k, uint32_t* re
 }
 
 extern "C" void random_cardchoose_optimised(uint32_t n, uint32_t k, uint32_t* result) {
-    bool complement=(k >= n/2);
-    if (complement) k = n-k;
-    cardchoose_optimised(n, k, result);
-    for (uint32_t i = 0; i < k; i++) {
-        uint32_t r = randbelow(i + 1);
-        auto t = result[i] + i;
-        result[i] = result[r];
-        result[r] = t;
+    // Writing out the complement and non-complement possibilities in full, rather than factorising, to preserve
+    // the optimisation of folding result[i]+=i in with the random permutation.
+    if (k > n/2) {
+        cardchoose_optimised(n, n-k, result);
+        for (uint32_t i = 0; i < n-k; i++) result[i]+=i;
+        various_sorts::complement(result, k, n-k);
+        for (uint32_t i = 0; i < k; i++) {
+            uint32_t r = randbelow(i + 1);
+            auto t = result[i];
+            result[i] = result[r];
+            result[r] = t;
+        }
+    } else {
+        cardchoose_optimised(n, k, result);
+        for (uint32_t i = 0; i < k; i++) {
+            uint32_t r = randbelow(i + 1);
+            auto t = result[i] + i;
+            result[i] = result[r];
+            result[r] = t;
+        }
     }
-    if (complement) various_sorts::complement(result, n-k, k);
 }
