@@ -60,6 +60,16 @@ def fib3e9_values():
     for pk, k in enumerate(fib(n + 1)):
         yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
 
+def fib3e9linear_values():
+    pn, n = 47, 2971215073
+    for k in range(0,n,n//20):
+        yield f"n = F_{pn} = {n}, k = {k}", n, k
+
+def smalllinear_values():
+    n = 1000
+    for k in range(1,n,n//20):
+        yield f"n = {n}, k = {k}", n, k
+
 def somefib3e9_values():
     pn, n = 47, 2971215073
     for pk, k in enumerate(fib(n + 1)):
@@ -79,6 +89,16 @@ def fib3e9lowk_values():
 def fib3e9highk_values():
     pn, n = 47, 2971215073
     pk, k = 44, 1134903170
+    yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
+
+def fib7e8top_values():
+    pn, n = 44, 701408733
+    pk, k = 44, 701408733
+    yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
+
+def fib3e9top_values():
+    pn, n = 47, 2971215073
+    pk, k = 47, 2971215073
     yield f"n = F_{pn} = {n}, k = F_{pk} = {k}", n, k
 
 def largen_values():

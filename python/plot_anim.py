@@ -19,6 +19,7 @@ FAMILIES = [
         "hiddenshuffle_optimised": "#00ff00",
         "gapbound": "#000080",
         "gapbound_optimised": "#0000ff",
+        "indfix": "#ff00ff",
     }),
     ({"linestyle": "--"}, {            # hash-based
         "rejectionsample": "tab:purple",

@@ -18,4 +18,5 @@ ALGORITHMS = [
     "hiddenshuffle_optimised",
     "gapbound",
     "gapbound_optimised",
+    "indfix",
 ]

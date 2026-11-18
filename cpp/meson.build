@@ -48,6 +48,7 @@ libsrc = [
     'hiddenshuffle_optimised.cpp',
     'gapbound.cpp',
     'gapbound_optimised.cpp',
+    'indfix.cpp',
 ]
 lib = shared_library('sansreplace',
                         libsrc,
