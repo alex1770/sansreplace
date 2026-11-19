@@ -42,13 +42,12 @@ void sample(u32 n, u32 k, u32* result) {
         cnt = xcnt = 0;
         while (pos < n && cnt < k)     { result[cnt++] = u32(pos); pos += 1 + u64(exponential_dist::randexp()*inv_lambda); }
         while (pos < n && xcnt < xcap) { extra[xcnt++] = u32(pos); pos += 1 + u64(exponential_dist::randexp()*inv_lambda); }
-        if (pos >= n) break;                                // retry only if the surplus overflows xcap (rare: about 4 sigma)
+        if (pos >= n && k - cnt <= xcap) break;             // cnt <= k always; k-cnt is the shortfall (0 if exact or excess)
     }
     if (cnt < k) {
         // Too few: choose d ranks among the n-cnt unused values, convert to values while merging from the back.
-        const u32 d = k - cnt;
+        const u32 d = k - cnt;                              // deficit, guaranteed <= xcap
         u32* rank = extra;                                  // extra is unused in this case
-        if (d > xcap) return sample(n, k, result);          // a shortfall this large is as rare as the overflow
         sample(n - cnt, d, rank);
         u32 i = cnt, w = k;
         for (u32 j = d; j-- > 0;) {                         // j = d-1, ..., 0
